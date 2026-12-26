@@ -1127,6 +1127,33 @@ app, a warm session and the Action Button each kept 59.8 s.
   other Hex activity, and launch, returning to Hex, and ending the warm
   session (Keep mic warm › Off) end any no dictation owns.
 
+### Type shortcut dictations (Settings › Labs › Type shortcut dictations)
+
+Off by default (`experiments.shortcutTyping`, App Group, `ShortcutTypingSettings`). Off, a
+dictation started by the Dictate with Hex shortcut or Control Center only copies its text.
+On, and with Hex's keyboard on screen (`KeyboardPresence`) as it starts, it runs as that
+keyboard's job: the keyboard shows it recording, its Done and Cancel work, and the text goes
+into the field. The text is still copied, and the Live Activity still shows. With another
+keyboard up it copies only, as before. The app can't see a dictation the keyboard is
+recording by itself, so the shortcut doesn't stop one of those.
+
+This is for a hardware keyboard on an iPad. iPadOS sends its key presses to the app in front
+and never to a keyboard extension (`pressesBegan` isn't called there), so Hex's keyboard
+can't have a key combination of its own. A shortcut can:
+
+1. In Shortcuts, make a shortcut with Hex's **Dictate with Hex** action.
+2. In iPadOS Settings › Accessibility › Keyboards › Full Keyboard Access, turn it on, open
+   **Commands**, find the shortcut and give it a key combination.
+3. Turn on Type shortcut dictations, choose Settings › Keyboard › Dictation bar so the keys
+   don't cover half the screen, and pick Hex with the Globe key in the field.
+
+The combination starts a dictation and, pressed again, finishes it; holding it to talk isn't
+possible, as a command runs on the press alone. While Hex is the chosen keyboard iPadOS uses
+the US layout for the hardware keys (upstream #2722), so with another layout keep Apple's
+keyboard chosen, leave this off and paste with ⌘V. Unproven on a physical iPad: whether the
+microphone starts from the background there without a warm session, since Hex runs as an
+iPhone app; Keep mic warm avoids the question.
+
 ### Keep mic warm and other audio
 
 Settings › Dictation › Microphone always offers **Keep mic warm**: Off, 5m, 15m,

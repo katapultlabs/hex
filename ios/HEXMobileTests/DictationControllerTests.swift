@@ -3443,6 +3443,81 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertFalse(audio.isKeepaliveRunning)
     }
 
+    /// Labs › Type shortcut dictations: the shortcut's text goes to Hex's keyboard only with the
+    /// switch on and that keyboard on screen, in One shot and with the microphone kept warm.
+    func testShortcutDictationGoesToTheKeyboardOnScreenOnlyWithItsLabOn() async throws {
+        let settings = ShortcutTypingSettings(defaults: defaults)
+        XCTAssertFalse(settings.isEnabled, "off by default")
+        let bridge = KeyboardBridge(defaults: defaults)
+
+        for duration in [WarmSessionDuration.off, .fifteenMinutes] {
+            for (labOn, shown) in [(false, true), (true, false), (true, true)] {
+                let label = "\(duration), lab \(labOn), keyboard shown \(shown)"
+                settings.isEnabled = labOn
+                let start = Date().timeIntervalSince1970
+                bridge.recordKeyboardShown(at: start - 1)
+                bridge.recordKeyboardHidden(at: shown ? start - 2 : start)
+
+                let audio = FakeAudioManager()
+                audio.recordPermission = .granted
+                let transcriber = ControlledTranscriber()
+                let controller = DictationController(
+                    audio: audio,
+                    keyboardBridge: bridge,
+                    transcriber: transcriber,
+                    transcriberFactory: { transcriber },
+                    autoPrepareOnInit: false,
+                    shortcutTypingSettings: settings
+                )
+                controller.prepareModel()
+                try await settle()
+                controller.setWarmDuration(duration)
+                controller.appBecameActive()
+                controller.endWarmSession() // Expired: the dictation itself has to carry over.
+
+                _ = await HexSystemCommandBus.shared.dispatch(.toggleDictation)
+                try await settle()
+                XCTAssertEqual(controller.phase, .recording, label)
+                XCTAssertEqual(bridge.snapshot().jobID != nil, labOn && shown, label)
+
+                let text = await HexSystemCommandBus.shared.dispatch(.toggleDictation)
+                XCTAssertEqual(text, controller.transcript, label)
+                XCTAssertFalse(controller.transcript.isEmpty, label)
+                XCTAssertTrue(controller.copied, "\(label): still copied")
+                XCTAssertEqual(bridge.snapshot().hasDeliverableResult(), labOn && shown, label)
+                XCTAssertEqual(controller.keyboardSessionEnabled, duration != .off, "\(label): Keep mic warm carries over")
+                controller.endWarmSession()
+            }
+        }
+    }
+
+    /// In One shot nothing but the shortcut's own job runs the loop that reads the keyboard.
+    func testTheKeyboardsDoneFinishesAShortcutDictation() async throws {
+        let settings = ShortcutTypingSettings(defaults: defaults)
+        settings.isEnabled = true
+        let bridge = KeyboardBridge(defaults: defaults)
+        bridge.recordKeyboardShown(at: Date().timeIntervalSince1970)
+        let transcriber = ControlledTranscriber()
+        let controller = DictationController(
+            audio: FakeAudioManager(),
+            keyboardBridge: bridge,
+            transcriber: transcriber,
+            transcriberFactory: { transcriber },
+            autoPrepareOnInit: false,
+            shortcutTypingSettings: settings
+        )
+        controller.prepareModel()
+        try await settle()
+        controller.setWarmDuration(.off)
+        _ = await HexSystemCommandBus.shared.dispatch(.toggleDictation)
+        try await settle()
+        let job = try XCTUnwrap(bridge.snapshot().jobID)
+        bridge.send(.stop, jobID: job)
+        try await waitUntil { bridge.snapshot().hasDeliverableResult() }
+        XCTAssertEqual(controller.phase, .ready)
+        XCTAssertEqual(bridge.snapshot().transcript, controller.transcript)
+    }
+
     func testOnlyBackgroundKeyboardCaptureDelegatesLowerAudio() async throws {
         let audio = FakeAudioManager()
         let controller = automaticWarmController(audio)

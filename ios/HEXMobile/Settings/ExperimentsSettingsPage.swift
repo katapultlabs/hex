@@ -150,6 +150,17 @@ struct ExperimentsSettingsPage: View {
             SettingsDivider()
 
             SettingsToggleRow(
+                title: String(localized: "Type shortcut dictations"),
+                detail: String(localized: "When the Hex keyboard is open, text from the Dictate with Hex shortcut goes into the field as well as the clipboard. On an iPad, a hardware keyboard can run the shortcut."),
+                isOn: toggleBinding(
+                    { ShortcutTypingSettings().isEnabled },
+                    { ShortcutTypingSettings().isEnabled = $0 }
+                )
+            )
+
+            SettingsDivider()
+
+            SettingsToggleRow(
                 title: String(localized: "Clean up with Apple Intelligence"),
                 detail: cleanupAvailability.reason ?? String(localized: "Fixes misheard words on device"),
                 isOn: toggleBinding(
