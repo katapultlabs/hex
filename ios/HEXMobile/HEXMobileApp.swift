@@ -22,6 +22,7 @@ struct HEXMobileApp: App {
         ShowWhatGoesInSettings().applyLaunchArguments()
         ParakeetLiveWordsSettings().applyLaunchArguments()
         VoiceIsolationSettings().applyLaunchArguments()
+        ShortcutTypingSettings().applyLaunchArguments()
         WhileDictatingAudioSettings().applyLaunchArguments()
         MultilingualParakeetSettings().applyLaunchArguments()
         KeyboardParakeetSettings().applyLaunchArguments()

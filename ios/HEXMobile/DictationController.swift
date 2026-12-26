@@ -67,6 +67,7 @@ final class DictationController {
     private let hinglishSettings: HinglishSettings
     private let greeklishSettings: GreeklishSettings
     private let typingJournalSettings: TypingJournalSettings
+    private let shortcutTypingSettings: ShortcutTypingSettings
     private let learnedDictationCorrections: @MainActor (String?) -> [DictationCorrection]
     let audio: any AudioManaging
     let keyboardBridge: KeyboardBridge
@@ -217,6 +218,7 @@ final class DictationController {
         hinglishSettings: HinglishSettings = HinglishSettings(),
         greeklishSettings: GreeklishSettings = GreeklishSettings(),
         typingJournalSettings: TypingJournalSettings = TypingJournalSettings(),
+        shortcutTypingSettings: ShortcutTypingSettings = ShortcutTypingSettings(),
         learnedDictationCorrections: (@MainActor (String?) -> [DictationCorrection])? = nil,
         languageSettings: LanguageSettings = LanguageSettings(),
         multilingualDownload: ParakeetUltraDownload? = nil,
@@ -248,6 +250,7 @@ final class DictationController {
         self.hinglishSettings = hinglishSettings
         self.greeklishSettings = greeklishSettings
         self.typingJournalSettings = typingJournalSettings
+        self.shortcutTypingSettings = shortcutTypingSettings
         self.learnedDictationCorrections = learnedDictationCorrections ?? { language in
             TypingJournal.storedDictationCorrections(settings: typingJournalSettings, language: language)
         }
@@ -757,7 +760,8 @@ final class DictationController {
             return
         }
 
-        if keyboardJobID == nil, automaticallyKeepsMicWarm(), !warmSession.isWarm {
+        // A shortcut's dictation (one that copies) carries over even as the keyboard's job.
+        if keyboardJobID == nil || session.copyToPasteboard, automaticallyKeepsMicWarm(), !warmSession.isWarm {
             enableWarmSessionBookkeeping()
             startKeyboardSessionLoop()
         }
@@ -1300,7 +1304,17 @@ final class DictationController {
                 try? await waitUntilReady(timeoutSeconds: 10)
             }
             guard phase == .ready else { return nil }
-            startRecording(copyToPasteboard: true)
+            // Labs › Type shortcut dictations: Hex's keyboard, when it is up, takes the text.
+            let typesIntoField = shortcutTypingSettings.isEnabled && keyboardBridge.isKeyboardShown(now: now())
+            startRecording(
+                keyboardJobID: typesIntoField ? UUID().uuidString : nil,
+                copyToPasteboard: true
+            )
+            // The keyboard's Done and Cancel, and the heartbeat it follows the job by, need
+            // the loop, which only a warm session has running already.
+            if typesIntoField, !warmSession.isWarm {
+                startKeyboardSessionLoop()
+            }
             return ""
 
         case .stopDictation:

@@ -507,6 +507,7 @@ enum SettingsSnapshotFixture {
         ShowWhatGoesInSettings().isEnabled = on
         ParakeetLiveWordsSettings().isEnabled = on
         VoiceIsolationSettings().isEnabled = on
+        ShortcutTypingSettings().isEnabled = on
         AdaptiveTouchSettings().isEnabled = on
         keyboard.adaptiveTouchHitTest = on
         keyboard.smartContextAutocorrect = on

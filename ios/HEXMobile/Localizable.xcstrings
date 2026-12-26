@@ -6787,6 +6787,26 @@
         }
       }
     },
+    "Type shortcut dictations" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接输入快捷指令的听写"
+          }
+        }
+      }
+    },
+    "When the Hex keyboard is open, text from the Dictate with Hex shortcut goes into the field as well as the clipboard. On an iPad, a hardware keyboard can run the shortcut." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex 键盘打开时，“用 Hex 听写”快捷指令听写的文字会输入到文本框，同时拷贝到剪贴板。在 iPad 上，可用外接键盘运行该快捷指令。"
+          }
+        }
+      }
+    },
     "Show what goes in" : {
       "localizations" : {
         "zh-Hans" : {
